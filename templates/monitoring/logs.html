@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block content %}
+<h1>Check Logs</h1><p class="sub">Every probe result across your APIs.</p>
+<form class="filters" method="get"><select name="api"><option value="">All APIs</option>{% for a in apis %}<option value="{{ a.pk }}" {% if api_id == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select>
+<select name="result"><option value="">All results</option><option value="ok" {% if result == 'ok' %}selected{% endif %}>Success</option><option value="fail" {% if result == 'fail' %}selected{% endif %}>Failed</option></select><button class="btn ghost">Filter</button></form>
+<div class="card">{% if page.object_list %}<table><tr><th>Time</th><th>API</th><th>Result</th><th>Code</th><th>ms</th><th>Error</th></tr>
+{% for c in page.object_list %}<tr><td>{{ c.checked_at|date:"d M Y H:i:s" }}</td><td><a href="{{ c.api.get_absolute_url }}">{{ c.api.name }}</a></td><td><span class="badge {% if c.is_success %}b-up">OK{% else %}b-down">FAIL{% endif %}</span></td><td>{{ c.status_code|default:"—" }}</td><td>{{ c.response_time_ms }}</td><td class="muted">{{ c.error|truncatechars:60 }}</td></tr>{% endfor %}</table>
+<div class="pager">{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&api={{ api_id }}&result={{ result }}">← Prev</a>{% endif %}<span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a href="?page={{ page.next_page_number }}&api={{ api_id }}&result={{ result }}">Next →</a>{% endif %}</div>
+{% else %}<div class="empty">No checks recorded yet.</div>{% endif %}</div>{% endblock %}

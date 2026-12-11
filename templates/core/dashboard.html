@@ -1,0 +1,43 @@
+{% extends 'base.html' %}{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Dashboard</h1><p class="sub">Live overview · auto-refreshes every 15s · <span id="upd">just now</span></p></div>
+<div><form method="post" action="{% url 'check_all' %}" style="display:inline">{% csrf_token %}<button class="btn ghost">Run all checks</button></form> <a class="btn" href="{% url 'api_add' %}">+ Add API</a></div></div>
+<div class="grid">
+ <div class="card stat"><div class="n" id="s-total">0</div><div class="l">Total APIs</div></div>
+ <div class="card stat"><div class="n" id="s-up" style="color:var(--success)">0</div><div class="l">Up</div></div>
+ <div class="card stat"><div class="n" id="s-down" style="color:var(--danger)">0</div><div class="l">Down</div></div>
+ <div class="card stat"><div class="n" id="s-avg">—</div><div class="l">Avg response (24h)</div></div>
+ <div class="card stat"><div class="n" id="s-inc" style="color:var(--warning)">0</div><div class="l">Open incidents</div></div>
+</div>
+<div class="card"><h2>Response time per API (last 30 minutes)</h2><div class="chart-box"><canvas id="chart" role="img" aria-label="Response time per API over the last 30 minutes"></canvas></div><div id="nochart" class="empty" style="display:none">No data yet. <a href="{% url 'api_add' %}">Add an API</a> or run <code>python manage.py seed_demo</code>.</div></div>
+<div class="two">
+ <div class="card"><h2>API status</h2><table><thead><tr><th>Name</th><th>Status</th><th>Last</th><th>Checked</th></tr></thead><tbody id="apis"></tbody></table></div>
+ <div class="card"><h2>Recent incidents</h2><div id="incs"></div></div>
+</div>
+{{ initial|json_script:"initial" }}
+<script>
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let COLORS;
+function theme(){COLORS=['--c1','--c2','--c3','--c4','--c5','--c6'].map(css);Chart.defaults.color=css('--text-muted');Chart.defaults.borderColor=css('--border');Chart.defaults.font.family=getComputedStyle(document.body).fontFamily}
+theme();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function ago(iso){if(!iso)return'never';const s=Math.max(0,(Date.now()-new Date(iso))/1000|0);return s<60?s+'s ago':s<3600?(s/60|0)+'m ago':s<86400?(s/3600|0)+'h ago':(s/86400|0)+'d ago'}
+let chart,last;
+function render(d){
+ last=d;
+ $('s-total').textContent=d.stats.total;$('s-up').textContent=d.stats.up;$('s-down').textContent=d.stats.down;
+ $('s-avg').textContent=d.stats.avg_ms?d.stats.avg_ms+' ms':'—';$('s-inc').textContent=d.stats.open_incidents;
+ $('apis').innerHTML=d.apis.length?d.apis.map(a=>`<tr><td><a href="/apis/${a.id}/">${esc(a.name)}</a></td><td><span class="badge b-${a.status}">${a.status.toUpperCase()}</span></td><td>${a.ms!==null?a.ms+' ms':'—'}</td><td class="muted">${ago(a.checked)}</td></tr>`).join(''):'<tr><td colspan="4" class="muted">No APIs yet</td></tr>';
+ $('incs').innerHTML=d.incidents.length?d.incidents.map(i=>`<p><span class="badge ${i.open?'b-open':'b-up'}">${i.open?'OPEN':'RESOLVED'}</span> <a href="/apis/${i.id}/">${esc(i.api)}</a><br><span class="muted">${ago(i.started)} · ${esc(i.reason)}</span></p>`).join(''):'<div class="empty">No incidents 🎉</div>';
+ const withData=d.series.filter(s=>s.points.length);
+ $('nochart').style.display=withData.length?'none':'block';$('chart').parentElement.style.display=withData.length?'block':'none';
+ if(!withData.length)return;
+ const sets=withData.map((s,i)=>({label:s.name,data:s.points.map(p=>({x:(new Date(p.t).getTime()-Date.now())/60000,y:p.ms})),borderColor:COLORS[i%6],backgroundColor:COLORS[i%6],tension:.3,pointRadius:2,borderWidth:2,borderDash:i>=6?[6,4]:[]}));
+ if(chart){chart.data.datasets=sets;chart.update('none')}
+ else chart=new Chart($('chart'),{type:'line',data:{datasets:sets},options:{maintainAspectRatio:false,parsing:false,scales:{x:{type:'linear',title:{display:true,text:'minutes ago'},ticks:{callback:v=>Math.abs(v)<1?(Math.round(v*60)+'s'):Math.round(v*10)/10+'m'}},y:{beginAtZero:true,title:{display:true,text:'ms'}}},plugins:{tooltip:{callbacks:{title:c=>Math.abs(c[0].parsed.x*60).toFixed(0)+'s ago'}}}}});
+}
+render(JSON.parse($('initial').textContent));
+document.addEventListener('themechange',()=>{theme();if(chart){chart.destroy();chart=null}render(last)});
+setInterval(async()=>{try{const r=await fetch('{% url "dashboard_data" %}');if(r.ok){render(await r.json());$('upd').textContent='updated '+new Date().toLocaleTimeString()}}catch(e){}},15000);
+</script>{% endblock %}

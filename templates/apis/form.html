@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block content %}
+<h1>{{ title }}</h1><p class="sub">Configure the endpoint and how it should be checked.</p>
+<div class="card" style="max-width:680px"><form method="post" class="f">{% csrf_token %}{{ form.as_p }}
+<button class="btn">Save</button> <a class="btn ghost" href="{% url 'api_list' %}">Cancel</a></form></div>{% endblock %}

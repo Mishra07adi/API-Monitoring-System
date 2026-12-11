@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block content %}
+<h1>Reports</h1><p class="sub">Uptime and latency per API.</p>
+<div class="card">{% if rows %}<table><tr><th>API</th><th>Uptime 24h</th><th>Uptime 7d</th><th>Uptime 30d</th><th>Avg ms (7d)</th><th>Checks (7d)</th></tr>
+{% for r in rows %}<tr><td><a href="{{ r.api.get_absolute_url }}">{{ r.api.name }}</a></td>
+<td>{% if r.u24 is None %}—{% else %}{{ r.u24 }}%{% endif %}</td><td>{% if r.u7 is None %}—{% else %}{{ r.u7 }}%{% endif %}</td><td>{% if r.u30 is None %}—{% else %}{{ r.u30 }}%{% endif %}</td>
+<td>{% if r.avg %}{{ r.avg|floatformat:0 }}{% else %}—{% endif %}</td><td>{{ r.checks }}</td></tr>{% endfor %}</table>
+{% else %}<div class="empty">Add an API to see reports.</div>{% endif %}</div>{% endblock %}

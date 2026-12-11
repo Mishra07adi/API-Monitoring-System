@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block content %}
+<div class="head"><div><h1>My APIs</h1><p class="sub">All endpoints you monitor.</p></div><a class="btn" href="{% url 'api_add' %}">+ Add API</a></div>
+<form class="filters" method="get"><input type="text" name="q" placeholder="Search name or URL" value="{{ q }}">
+<select name="status"><option value="">All statuses</option><option value="up" {% if status == 'up' %}selected{% endif %}>Up</option><option value="down" {% if status == 'down' %}selected{% endif %}>Down</option><option value="unknown" {% if status == 'unknown' %}selected{% endif %}>Unknown</option></select>
+<button class="btn ghost">Filter</button></form>
+<div class="card">{% if apis %}<table><tr><th>Name</th><th>URL</th><th>Method</th><th>Status</th><th>Response</th><th>Every</th><th></th></tr>
+{% for a in apis %}<tr><td><a href="{{ a.get_absolute_url }}"><b>{{ a.name }}</b></a>{% if not a.is_active %} <span class="badge b-unknown">paused</span>{% endif %}</td>
+<td class="muted">{{ a.url|truncatechars:45 }}</td><td>{{ a.method }}</td><td><span class="badge b-{{ a.last_status }}">{{ a.last_status|upper }}</span></td>
+<td>{% if a.last_response_ms is not None %}{{ a.last_response_ms }} ms{% else %}—{% endif %}</td><td>{{ a.interval_min }} min</td>
+<td><a href="{% url 'api_edit' a.pk %}">Edit</a> · <a href="{% url 'api_delete' a.pk %}">Delete</a></td></tr>{% endfor %}</table>
+{% else %}<div class="empty">No APIs match. <a href="{% url 'api_add' %}">Add one</a>.</div>{% endif %}</div>{% endblock %}

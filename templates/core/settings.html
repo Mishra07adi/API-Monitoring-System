@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block content %}
+<h1>Settings</h1><p class="sub">Account, email alerts and monitoring info.</p>
+<div class="card" style="max-width:560px"><h2>Email alerts</h2>
+<form method="post" class="f">{% csrf_token %}{{ form.as_p }}<button class="btn">Save</button></form>
+<form method="post" action="{% url 'test_email' %}" style="margin-top:10px">{% csrf_token %}<button class="btn ghost">Send test email</button></form>
+{% if console %}<p class="muted" style="margin-top:12px">Email backend is <b>console</b>: messages print in the server terminal. For real delivery set <code>EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend</code>, <code>EMAIL_HOST_USER</code> and <code>EMAIL_HOST_PASSWORD</code> before starting the server and the monitor.</p>{% endif %}</div>
+<div class="card" style="max-width:560px"><h2>Account</h2><p>Username: <b>{{ request.user.username }}</b></p><p>Joined: {{ request.user.date_joined|date:"d M Y" }}</p>
+<a class="btn ghost" href="{% url 'password_change' %}">Change password</a></div>
+<div class="card" style="max-width:560px"><h2>Running the monitor</h2><p class="muted">Scheduled checks run via a background process:</p><code>python manage.py run_monitor</code></div>{% endblock %}

@@ -1,0 +1,28 @@
+{% extends 'base.html' %}{% load monitor_extras %}{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{{ api.name }} <span class="badge b-{{ api.last_status }}">{{ api.last_status|upper }}</span></h1><p class="sub">{{ api.method }} {{ api.url }}</p></div>
+<div><form method="post" action="{% url 'api_check' api.pk %}" style="display:inline">{% csrf_token %}<button class="btn">Check now</button></form>
+<a class="btn ghost" href="{% url 'api_edit' api.pk %}">Edit</a> <a class="btn ghost" href="{% url 'api_delete' api.pk %}">Delete</a></div></div>
+<div class="grid">
+ <div class="card stat"><div class="n">{% if api.last_response_ms is not None %}{{ api.last_response_ms }} ms{% else %}—{% endif %}</div><div class="l">Last response</div></div>
+ <div class="card stat"><div class="n">{{ api.expected_status }}</div><div class="l">Expected status</div></div>
+ <div class="card stat"><div class="n">{{ api.interval_min }} min</div><div class="l">Check interval</div></div>
+ <div class="card stat"><div class="n" style="font-size:16px">{% if api.last_checked %}{{ api.last_checked|timesince }} ago{% else %}never{% endif %}</div><div class="l">Last checked</div></div>
+</div>
+<div class="card"><h2>Response time (last 50 checks)</h2>{% if chart %}<div class="chart-box"><canvas id="c" role="img" aria-label="Response time of the last 50 checks"></canvas></div>{% else %}<div class="empty">No checks yet.</div>{% endif %}</div>
+<div class="two">
+ <div class="card"><h2>Recent checks</h2><table><tr><th>Time</th><th>Result</th><th>Code</th><th>ms</th></tr>
+ {% for c in checks %}<tr><td>{{ c.checked_at|date:"d M H:i:s" }}</td><td><span class="badge {% if c.is_success %}b-up">OK{% else %}b-down">FAIL{% endif %}</span></td><td>{{ c.status_code|default:"—" }}</td><td>{{ c.response_time_ms }}</td></tr>
+ {% empty %}<tr><td colspan="4" class="muted">None</td></tr>{% endfor %}</table></div>
+ <div class="card"><h2>Incidents</h2>{% for i in incidents %}<p><span class="badge {% if i.is_open %}b-open">OPEN{% else %}b-up">RESOLVED{% endif %}</span> {{ i.started_at|date:"d M H:i" }} · {{ i.duration|duration }}<br><span class="muted">{{ i.reason }}</span></p>{% empty %}<div class="empty">No incidents</div>{% endfor %}</div>
+</div>
+{{ chart|json_script:"chart-data" }}
+<script>
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+Chart.defaults.color=css('--text-muted');Chart.defaults.borderColor=css('--border');
+const d=JSON.parse(document.getElementById('chart-data').textContent);let ch;
+function build(){Chart.defaults.color=css('--text-muted');Chart.defaults.borderColor=css('--border');
+ if(ch)ch.destroy();
+ if(d.length)ch=new Chart(document.getElementById('c'),{type:'line',data:{labels:d.map(x=>x.t),datasets:[{label:'ms',data:d.map(x=>x.ms),borderColor:css('--c1'),backgroundColor:css('--c1')+'22',fill:true,tension:.25,pointBackgroundColor:d.map(x=>x.ok?css('--success'):css('--danger')),pointRadius:3}]},options:{maintainAspectRatio:false,scales:{y:{beginAtZero:true}},plugins:{legend:{display:false}}}});}
+build();document.addEventListener('themechange',build);
+</script>{% endblock %}

@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% load monitor_extras %}{% block content %}
+<h1>Incidents</h1><p class="sub">{{ open_count }} open. Incidents open on first failure and resolve on the next success.</p>
+<div class="card">{% if incidents %}<table><tr><th>Status</th><th>API</th><th>Started</th><th>Duration</th><th>Reason</th></tr>
+{% for i in incidents %}<tr><td><span class="badge {% if i.is_open %}b-open">OPEN{% else %}b-up">RESOLVED{% endif %}</span></td><td><a href="{{ i.api.get_absolute_url }}">{{ i.api.name }}</a></td><td>{{ i.started_at|date:"d M Y H:i" }}</td><td>{{ i.duration|duration }}</td><td class="muted">{{ i.reason|truncatechars:70 }}</td></tr>{% endfor %}</table>
+{% else %}<div class="empty">No incidents 🎉</div>{% endif %}</div>{% endblock %}

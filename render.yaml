@@ -1,0 +1,25 @@
+# Render Blueprint: one web service (UI + in-process scheduler) and a free Postgres database.
+services:
+  - type: web
+    name: api-monitoring-system
+    runtime: python
+    plan: free
+    buildCommand: ./build.sh
+    startCommand: gunicorn config.wsgi -c gunicorn.conf.py
+    healthCheckPath: /
+    envVars:
+      - key: DJANGO_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: SECRET_KEY
+        generateValue: true
+      - key: RUN_MONITOR_IN_WEB
+        value: "1"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: api-monitor-db
+          property: connectionString
+databases:
+  - name: api-monitor-db
+    plan: free

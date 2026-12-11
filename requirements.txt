@@ -1,0 +1,6 @@
+django>=5.1,<6
+requests
+gunicorn
+whitenoise
+dj-database-url
+psycopg[binary]
